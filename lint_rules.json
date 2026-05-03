@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "USELESS_EMPTY_CELL": {"enabled": true, "severity": "warning"},
+    "USELESS_COMMENT_ONLY_CELL": {"enabled": true, "severity": "warning"},
+    "USELESS_LITERAL_EXPR": {"enabled": true, "severity": "warning"},
+    "USELESS_IMPORT_ONLY_UNUSED": {"enabled": true, "severity": "warning"},
+    "USELESS_ASSIGNMENT_UNUSED": {"enabled": true, "severity": "warning"},
+    "USELESS_PRINT_ONLY": {"enabled": true, "severity": "warning"},
+    "USELESS_SHADOWED_DEFINITION": {"enabled": true, "severity": "warning"},
+    "USELESS_REPEATED_ASSIGNMENT": {"enabled": true, "severity": "warning"},
+    "USELESS_DEAD_BRANCH": {"enabled": true, "severity": "warning"},
+    "USELESS_PASS_ONLY": {"enabled": true, "severity": "warning"}
+  }
+}

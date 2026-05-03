@@ -1,0 +1,80 @@
+{
+  "name": "ipynb-dag-linter",
+  "displayName": "ipynb DAG Linter",
+  "description": "Run ipynb-dag-linter and show notebook diagnostics in VS Code.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "activationEvents": [
+    "onNotebook:jupyter-notebook",
+    "onCommand:ipynbDagLinter.run"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "ipynbDagLinter.run",
+        "title": "ipynb DAG Linter: Run on Active Notebook"
+      }
+    ],
+    "configuration": {
+      "title": "ipynb DAG Linter",
+      "properties": {
+        "ipynbDagLinter.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable notebook linting diagnostics."
+        },
+        "ipynbDagLinter.command": {
+          "type": "array",
+          "default": [
+            "uv",
+            "run",
+            "ipynb-lint"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Command used to run the linter. Notebook path is appended as the last argument."
+        },
+        "ipynbDagLinter.runOnOpen": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run linter when a notebook is opened."
+        },
+        "ipynbDagLinter.runOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run linter when a notebook is saved."
+        },
+        "ipynbDagLinter.severity.cycles": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "error",
+          "description": "Diagnostic severity for cycle violations."
+        },
+        "ipynbDagLinter.severity.multipleDefinitions": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "warning",
+          "description": "Diagnostic severity for multiple definition violations."
+        }
+      }
+    }
+  }
+}

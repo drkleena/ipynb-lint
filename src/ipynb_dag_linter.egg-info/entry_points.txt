@@ -1,0 +1,2 @@
+[console_scripts]
+ipynb-lint = ipynb_linter.cli:main
