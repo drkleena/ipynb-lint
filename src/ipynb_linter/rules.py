@@ -155,7 +155,11 @@ def detect_useless_rules(
                         "Cell only imports modules/names that are never used downstream.",
                     )
 
-        if defs and defs.isdisjoint(downstream_refs_by_idx[idx]):
+        if (
+            defs
+            and defs.isdisjoint(downstream_refs_by_idx[idx])
+            and not _has_obvious_side_effects(tree)
+        ):
             add(
                 "USELESS_ASSIGNMENT_UNUSED",
                 cell_id,
@@ -264,6 +268,35 @@ def _is_pass_only_cell(tree: ast.Module) -> bool:
 def _contains_dead_branch(tree: ast.Module) -> bool:
     for node in ast.walk(tree):
         if isinstance(node, (ast.If, ast.While)) and _is_always_false(node.test):
+            return True
+    return False
+
+
+class _ImmediateCallVisitor(ast.NodeVisitor):
+    def __init__(self) -> None:
+        self.has_call = False
+
+    def visit_Call(self, node: ast.Call) -> None:
+        self.has_call = True
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        return
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        return
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        return
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        return
+
+
+def _has_obvious_side_effects(tree: ast.Module) -> bool:
+    visitor = _ImmediateCallVisitor()
+    for stmt in tree.body:
+        visitor.visit(stmt)
+        if visitor.has_call:
             return True
     return False
 

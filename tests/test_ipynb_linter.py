@@ -68,6 +68,58 @@ def test_analyze_source_extracts_defs_refs_and_deleted_refs() -> None:
     assert deleted_refs == {"z"}
 
 
+def test_analyze_source_function_locals_and_params_are_not_notebook_symbols() -> None:
+    source = "\n".join(
+        [
+            "def ray_blob_intersection(x, y, center_x, center_y, angle_rad):",
+            "    direction = np.array([np.cos(angle_rad), np.sin(angle_rad)])",
+            "    origin = np.array([center_x, center_y])",
+            "    closest_t = np.inf",
+            "    closest_point = None",
+            "    xs = np.r_[x, x[0]]",
+            "    ys = np.r_[y, y[0]]",
+            "    for i in range(len(xs) - 1):",
+            "        p1 = np.array([xs[i], ys[i]])",
+            "        p2 = np.array([xs[i + 1], ys[i + 1]])",
+            "        segment = p2 - p1",
+            "        A = np.column_stack([direction, -segment])",
+            "        b = p1 - origin",
+            "        try:",
+            "            t, u = np.linalg.solve(A, b)",
+            "        except np.linalg.LinAlgError:",
+            "            continue",
+            "        if t >= 0 and 0 <= u <= 1:",
+            "            if t < closest_t:",
+            "                closest_t = t",
+            "                closest_point = origin + t * direction",
+            "    return closest_point",
+        ]
+    )
+
+    defs, refs, deleted_refs = analyze_source(source)
+
+    assert defs == {"ray_blob_intersection"}
+    assert refs == {"np"}
+    assert deleted_refs == set()
+
+
+def test_analyze_source_excludes_function_param_and_builtin_refs() -> None:
+    source = "\n".join(
+        [
+            "def f(items):",
+            "    for i in items:",
+            "        p1 = i",
+            "        print(p1)",
+        ]
+    )
+
+    defs, refs, deleted_refs = analyze_source(source)
+
+    assert defs == {"f"}
+    assert refs == set()
+    assert deleted_refs == set()
+
+
 def test_directed_graph_builds_edges_and_closure() -> None:
     graph = DirectedGraph()
 
@@ -144,6 +196,46 @@ def test_lint_notebook_reports_cycle_and_multiple_definitions(tmp_path: Path) ->
         for edge in result.cycles[0].edges_with_vars
     }
     assert cycle_edges == {("B", "C"), ("C", "B")}
+
+
+def test_lint_notebook_does_not_flag_multiple_defs_for_function_locals(
+    tmp_path: Path,
+) -> None:
+    nb_path = tmp_path / "locals.ipynb"
+    _write_notebook(
+        nb_path,
+        [
+            {
+                "cell_type": "code",
+                "id": "A",
+                "source": [
+                    "def f():\n",
+                    "    i = 1\n",
+                    "    p1 = i\n",
+                    "    p2 = p1 + 1\n",
+                    "    return p2\n",
+                ],
+            },
+            {
+                "cell_type": "code",
+                "id": "B",
+                "source": [
+                    "def g():\n",
+                    "    i = 2\n",
+                    "    p1 = i\n",
+                    "    p2 = p1 + 1\n",
+                    "    return p2\n",
+                ],
+            },
+        ],
+    )
+
+    result = lint_notebook(str(nb_path))
+    names = {violation.name for violation in result.multiple_definitions}
+
+    assert "i" not in names
+    assert "p1" not in names
+    assert "p2" not in names
 
 
 def test_lint_notebook_handles_delete_dependency(tmp_path: Path) -> None:
@@ -238,6 +330,27 @@ def test_lint_notebook_reports_useless_cell_rules(tmp_path: Path) -> None:
     assert "USELESS_REPEATED_ASSIGNMENT" in codes
     assert "USELESS_DEAD_BRANCH" in codes
     assert "USELESS_PASS_ONLY" in codes
+
+
+def test_useless_assignment_rule_ignores_cells_with_obvious_side_effects(
+    tmp_path: Path,
+) -> None:
+    nb_path = tmp_path / "side_effect.ipynb"
+    _write_notebook(
+        nb_path,
+        [
+            {
+                "cell_type": "code",
+                "id": "A",
+                "source": ["blob = display_random_blob()\n"],
+            },
+        ],
+    )
+
+    result = lint_notebook(str(nb_path))
+    codes = {violation.code for violation in result.rule_violations}
+
+    assert "USELESS_ASSIGNMENT_UNUSED" not in codes
 
 
 def test_lint_notebook_supports_rule_json_config(tmp_path: Path) -> None:
